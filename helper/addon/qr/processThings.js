@@ -1,10 +1,20 @@
-const { downloadMediaMessage } = require("baileys");
 const randomstring = require("randomstring");
 const moment = require("moment");
 const { query } = require("../../../database/dbpromise");
 const mime = require("mime-types");
 const { fetchProfileUrl } = require("./control");
 const fs = require("fs");
+
+// Dynamic import for Baileys ES module
+let downloadMediaMessage;
+
+const loadBaileysDownload = async () => {
+  if (!downloadMediaMessage) {
+    const baileys = await import("baileys");
+    downloadMediaMessage = baileys.downloadMediaMessage;
+  }
+  return downloadMediaMessage;
+};
 
 function timeoutPromise(promise, ms) {
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), ms));
@@ -140,7 +150,8 @@ function saveImageToFile(imageBuffer, filePath, mimetype) {
 function downloadMediaPromise(m, mimetype) {
   return new Promise(async (resolve) => {
     try {
-      const bufferMsg = await downloadMediaMessage(m, "buffer", {}, {});
+      const downloadFn = await loadBaileysDownload();
+      const bufferMsg = await downloadFn(m, "buffer", {}, {});
       const randomSt = randomstring.generate(6);
       const mimeType = mime.extension(mimetype);
       const fileName = `${randomSt}_qr.${mimeType}`;
@@ -478,4 +489,5 @@ async function processMessageQr({
 
 module.exports = {
   processMessageQr,
+  loadBaileysDownload,
 };
